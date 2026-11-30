@@ -3,9 +3,9 @@ using FluentValidation;
 
 namespace Finervo.Application.Features.Auth.Commands.Register
 {
-    public sealed class LoginCommandValidator : AbstractValidator<RegisterCommand>
+    public sealed class RegisterCommandValidator : AbstractValidator<RegisterCommand>
     {
-        public LoginCommandValidator() 
+        public RegisterCommandValidator() 
         {
             RuleFor(x => x.FirstName)
                 .MustBeValidName("First Name");

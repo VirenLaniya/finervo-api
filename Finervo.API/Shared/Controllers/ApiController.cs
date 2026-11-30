@@ -51,6 +51,9 @@ namespace Finervo.API.Shared.Controllers
                 HttpStatusCode.Unauthorized => Unauthorized(result),
                 HttpStatusCode.NotFound => NotFound(result),
                 HttpStatusCode.Conflict => Conflict(result),
+                HttpStatusCode.Forbidden => StatusCode(
+                        StatusCodes.Status403Forbidden,
+                        result),
                 // everything else → 400
                 _ => BadRequest(result)
             };
