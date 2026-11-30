@@ -5,8 +5,10 @@ using Finervo.Core.Primitives;
 using MediatR;
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Text;
 
+[assembly: InternalsVisibleTo("Finervo.UnitTests")]
 namespace Finervo.Application.Features.Auth.Commands.VerifyEmail
 {
     internal sealed class VerifyEmailCommandHandler(IUserRepository userRepository, IUnitOfWork unitOfWork)
