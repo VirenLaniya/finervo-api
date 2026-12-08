@@ -1,4 +1,6 @@
-﻿using Finervo.Core.Errors;
+﻿using Finervo.Application.Common.Caching;
+using Finervo.Application.Common.Interfaces;
+using Finervo.Core.Errors;
 using Finervo.Core.Interfaces.Persistence;
 using Finervo.Core.Interfaces.Repositories;
 using Finervo.Core.Primitives;
@@ -9,7 +11,7 @@ using System.Text;
 
 namespace Finervo.Application.Features.Role.Commands.UpdateRole
 {
-    public class UpdateRoleCommandHandler(IRoleRepository roleRepository, IUnitOfWork unitOfWork) : IRequestHandler<UpdateRoleCommand, Result<bool>>
+    public class UpdateRoleCommandHandler(IRoleRepository roleRepository, IUnitOfWork unitOfWork, ICacheService cache) : IRequestHandler<UpdateRoleCommand, Result<bool>>
     {
         public async Task<Result<bool>> Handle(UpdateRoleCommand command, CancellationToken ct)
         {
@@ -44,6 +46,8 @@ namespace Finervo.Application.Features.Role.Commands.UpdateRole
                 roleRepository.Update(role);
 
                 await unitOfWork.SaveChangesAsync(ct);
+
+                await cache.RemoveAsync(CacheKeys.AllRoles, ct);
 
                 return Result<bool>.Success(true);
             }

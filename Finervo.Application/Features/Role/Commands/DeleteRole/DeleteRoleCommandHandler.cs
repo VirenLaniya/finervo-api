@@ -1,4 +1,6 @@
-﻿using Finervo.Contracts.Responses.Role;
+﻿using Finervo.Application.Common.Caching;
+using Finervo.Application.Common.Interfaces;
+using Finervo.Contracts.Responses.Role;
 using Finervo.Core.Errors;
 using Finervo.Core.Interfaces.Persistence;
 using Finervo.Core.Interfaces.Repositories;
@@ -10,7 +12,11 @@ using System.Text;
 
 namespace Finervo.Application.Features.Role.Commands.DeleteRole
 {
-    public class DeleteRoleCommandHandler(IRoleRepository roleRepository, IUnitOfWork unitOfWork) : IRequestHandler<DeleteRoleCommand, Result<RoleDeleteResponseDto>>
+    public class DeleteRoleCommandHandler(
+        IRoleRepository roleRepository, 
+        IUnitOfWork unitOfWork, 
+        ICacheService cache
+        ) : IRequestHandler<DeleteRoleCommand, Result<RoleDeleteResponseDto>>
     {
         public async Task<Result<RoleDeleteResponseDto>> Handle(DeleteRoleCommand command, CancellationToken ct)
         {
@@ -31,6 +37,8 @@ namespace Finervo.Application.Features.Role.Commands.DeleteRole
                 roleRepository.Delete(role);
 
                 await unitOfWork.SaveChangesAsync(ct);
+
+                await cache.RemoveAsync(CacheKeys.AllRoles, ct);
 
                 RoleDeleteResponseDto response = new(role.Id, role.Name);
 

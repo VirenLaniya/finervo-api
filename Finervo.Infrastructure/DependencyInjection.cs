@@ -3,6 +3,7 @@ using Finervo.Core.Interfaces.Persistence;
 using Finervo.Core.Interfaces.Repositories;
 using Finervo.Core.Interfaces.Security;
 using Finervo.Infrastructure.Authentication;
+using Finervo.Infrastructure.Caching;
 using Finervo.Infrastructure.Configuration;
 using Finervo.Infrastructure.Persistence;
 using Finervo.Infrastructure.Persistence.Interceptors;
@@ -12,6 +13,7 @@ using Finervo.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -28,6 +30,7 @@ namespace Finervo.Infrastructure
             services
                 .AddDatabase(configuration, environment)
                 .AddAuthenticationServices(configuration)
+                .AddCaching(configuration)
                 .AddRepositories()
                 .AddServices()
                 .AddConfigurationOptions();
@@ -144,6 +147,30 @@ namespace Finervo.Infrastructure
             services.AddOptions<DefaultSuperAdminOptions>().BindConfiguration(DefaultSuperAdminOptions.SectionName).ValidateOnStart();
             services.AddOptions<SmtpOptions>().BindConfiguration(SmtpOptions.SectionName).ValidateOnStart();
             services.AddOptions<ClientOptions>().BindConfiguration(ClientOptions.SectionName).ValidateOnStart();
+
+            return services;
+        }
+
+        private static IServiceCollection AddCaching(this IServiceCollection services, IConfiguration configuration)
+        {
+            // L2: Redis. HybridCache automatically picks this up.
+            services.AddStackExchangeRedisCache(options =>
+            {
+                options.Configuration = configuration.GetConnectionString("Redis");
+                options.InstanceName = "finervo:";  // Prefix for all Redis keys to avoid collisions
+            });
+
+            // L1 + L2 coordinator
+            services.AddHybridCache(options =>
+            {
+                options.DefaultEntryOptions = new HybridCacheEntryOptions
+                {
+                    Expiration = TimeSpan.FromMinutes(5),
+                    LocalCacheExpiration = TimeSpan.FromMinutes(1)
+                };
+            });
+
+            services.AddSingleton<ICacheService, CacheService>();
 
             return services;
         }

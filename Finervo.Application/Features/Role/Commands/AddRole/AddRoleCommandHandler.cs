@@ -1,4 +1,5 @@
-﻿using Finervo.Application.Common.Interfaces;
+﻿using Finervo.Application.Common.Caching;
+using Finervo.Application.Common.Interfaces;
 using Finervo.Contracts.Responses.Role;
 using Finervo.Core.Errors;
 using Finervo.Core.Interfaces.Persistence;
@@ -10,7 +11,7 @@ using System.Xml.Linq;
 
 namespace Finervo.Application.Features.Role.Commands.AddRole
 {
-    public class AddRoleCommandHandler(IRoleRepository roleRepository, IUnitOfWork unitOfWork) : IRequestHandler<AddRoleCommand, Result<RoleResponseDto>>
+    public class AddRoleCommandHandler(IRoleRepository roleRepository, IUnitOfWork unitOfWork, ICacheService cache) : IRequestHandler<AddRoleCommand, Result<RoleResponseDto>>
     {
         public async Task<Result<RoleResponseDto>> Handle(AddRoleCommand command, CancellationToken ct)
         {
@@ -33,6 +34,8 @@ namespace Finervo.Application.Features.Role.Commands.AddRole
                 roleRepository.Add(newRoleResult.Data);
 
                 await unitOfWork.SaveChangesAsync(ct);
+
+                await cache.RemoveAsync(CacheKeys.AllRoles, ct);
 
                 return Result<RoleResponseDto>.Success(new RoleResponseDto(
                     newRole.Id,

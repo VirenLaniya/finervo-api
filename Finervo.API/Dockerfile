@@ -6,7 +6,6 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS restore
 WORKDIR /src
 
 # Copy solution and project files
-COPY Finervo.slnx .
 COPY Finervo.API/Finervo.API.csproj                         Finervo.API/
 COPY Finervo.Application/Finervo.Application.csproj         Finervo.Application/
 COPY Finervo.Core/Finervo.Core.csproj                       Finervo.Core/
@@ -14,8 +13,8 @@ COPY Finervo.Infrastructure/Finervo.Infrastructure.csproj   Finervo.Infrastructu
 COPY Finervo.Contracts/Finervo.Contracts.csproj             Finervo.Contracts/
 COPY Finervo.Shared/Finervo.Shared.csproj                   Finervo.Shared/
 
-# Restore against solution — restores all projects
-RUN dotnet restore Finervo.slnx
+# Restore only the application and its project references
+RUN dotnet restore Finervo.API/Finervo.API.csproj
 
 # ─── Stage 2: Build ───────────────────────────────────────────
 FROM restore AS build

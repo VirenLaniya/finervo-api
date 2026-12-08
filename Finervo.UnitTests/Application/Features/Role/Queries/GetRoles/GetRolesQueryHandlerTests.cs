@@ -1,4 +1,7 @@
-﻿using Finervo.Application.Features.Role.Queries.GetRoles;
+﻿using Finervo.Application.Common.Caching;
+using Finervo.Application.Common.Interfaces;
+using Finervo.Application.Features.Role.Queries.GetRoles;
+using Finervo.Contracts.Responses.Role;
 using Finervo.Core.Interfaces.Repositories;
 using NSubstitute;
 
@@ -28,7 +31,8 @@ public sealed class GetRolesQueryHandlerTests
         roles.GetAllAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IEnumerable<Finervo.Core.Entities.Role>>(expectedRoles));
 
-        var handler = new GetRolesQueryHandler(roles);
+        var cache = CreateCacheExecutingFactory();
+        var handler = new GetRolesQueryHandler(roles, cache);
 
         var result = await handler.Handle(
             new GetRolesQuery(),
@@ -64,7 +68,8 @@ public sealed class GetRolesQueryHandlerTests
                 Task.FromResult<IEnumerable<Finervo.Core.Entities.Role>>(
                     Array.Empty<Finervo.Core.Entities.Role>()));
 
-        var handler = new GetRolesQueryHandler(roles);
+        var cache = CreateCacheExecutingFactory();
+        var handler = new GetRolesQueryHandler(roles, cache);
 
         var result = await handler.Handle(
             new GetRolesQuery(),
@@ -89,7 +94,8 @@ public sealed class GetRolesQueryHandlerTests
                 Task.FromResult<IEnumerable<Finervo.Core.Entities.Role>>(
                     Array.Empty<Finervo.Core.Entities.Role>()));
 
-        var handler = new GetRolesQueryHandler(roles);
+        var cache = CreateCacheExecutingFactory();
+        var handler = new GetRolesQueryHandler(roles, cache);
 
         var result = await handler.Handle(
             new GetRolesQuery(),
@@ -112,7 +118,8 @@ public sealed class GetRolesQueryHandlerTests
                     new InvalidOperationException(
                         "Database unavailable")));
 
-        var handler = new GetRolesQueryHandler(roles);
+        var cache = CreateCacheExecutingFactory();
+        var handler = new GetRolesQueryHandler(roles, cache);
 
         var result = await handler.Handle(
             new GetRolesQuery(),
@@ -139,7 +146,8 @@ public sealed class GetRolesQueryHandlerTests
                     new OperationCanceledException(
                         "Operation was cancelled")));
 
-        var handler = new GetRolesQueryHandler(roles);
+        var cache = CreateCacheExecutingFactory();
+        var handler = new GetRolesQueryHandler(roles, cache);
 
         var result = await handler.Handle(
             new GetRolesQuery(),
@@ -152,5 +160,61 @@ public sealed class GetRolesQueryHandlerTests
         Assert.Equal(
             "Operation was cancelled",
             result.Error.Message);
+    }
+
+    [Fact]
+    public async Task Handle_ShouldUseAllRolesCacheKey()
+    {
+        var roles = Substitute.For<IRoleRepository>();
+        var cache = Substitute.For<ICacheService>();
+
+        var cachedRoles = Array.Empty<RoleResponseDto>();
+
+        cache.GetOrCreateAsync<IEnumerable<RoleResponseDto>>(
+                Arg.Any<string>(),
+                Arg.Any<Func<CancellationToken, ValueTask<IEnumerable<RoleResponseDto>>>>(),
+                Arg.Any<TimeSpan?>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IEnumerable<RoleResponseDto>>(cachedRoles));
+
+        var handler = new GetRolesQueryHandler(roles, cache);
+
+        var result = await handler.Handle(
+            new GetRolesQuery(),
+            CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+
+        await cache.Received(1).GetOrCreateAsync<IEnumerable<RoleResponseDto>>(
+            CacheKeys.AllRoles,
+            Arg.Any<Func<CancellationToken, ValueTask<IEnumerable<RoleResponseDto>>>>(),
+            TimeSpan.FromMinutes(30),
+            Arg.Any<CancellationToken>());
+
+        await roles.DidNotReceive()
+            .GetAllAsync(Arg.Any<CancellationToken>());
+    }
+
+    private static ICacheService CreateCacheExecutingFactory()
+    {
+        var cache = Substitute.For<ICacheService>();
+
+        cache.GetOrCreateAsync<IEnumerable<RoleResponseDto>>(
+                Arg.Any<string>(),
+                Arg.Any<Func<CancellationToken, ValueTask<IEnumerable<RoleResponseDto>>>>(),
+                Arg.Any<TimeSpan?>(),
+                Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                var factory =
+                    callInfo.ArgAt<Func<CancellationToken, ValueTask<IEnumerable<RoleResponseDto>>>>(1);
+
+                var cancellationToken =
+                    callInfo.ArgAt<CancellationToken>(3);
+
+                return factory(cancellationToken).AsTask();
+            });
+
+        return cache;
     }
 }

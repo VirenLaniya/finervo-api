@@ -1,5 +1,6 @@
 ﻿using Finervo.Application.Common.Interfaces;
 using Finervo.Infrastructure.Configuration;
+using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Logging;
